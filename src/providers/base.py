@@ -1,0 +1,40 @@
+from abc import ABC, abstractmethod
+from typing import Dict, List
+
+
+class BaseProvider(ABC):
+    """Abstract base class for AI providers"""
+
+    @abstractmethod
+    def __init__(self, config: Dict):
+        """Initialize provider with configuration
+
+        Args:
+            config: Provider configuration dictionary
+        """
+        pass
+
+    @abstractmethod
+    def chat(self, messages: List[Dict], model: str = None) -> str:
+        """Send chat request to AI provider
+
+        Args:
+            messages: List of message dictionaries with 'role' and 'content'
+            model: Model name to use (optional, uses default if not specified)
+
+        Returns:
+            AI response as string
+
+        Raises:
+            Exception: If API call fails
+        """
+        pass
+
+    @abstractmethod
+    def get_default_model(self) -> str:
+        """Get default model name
+
+        Returns:
+            Default model name string
+        """
+        pass
