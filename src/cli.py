@@ -45,7 +45,7 @@ Examples:
 
     parser.add_argument(
         '-p', '--provider',
-        choices=['openai', 'claude'],
+        choices=['openai', 'claude', 'deepseek'],
         help='AI provider (default: from config file)'
     )
 

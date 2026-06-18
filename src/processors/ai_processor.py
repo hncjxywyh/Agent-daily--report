@@ -3,6 +3,7 @@ from typing import Dict, List, Optional
 from ..providers.base import BaseProvider
 from ..providers.openai_provider import OpenAIProvider
 from ..providers.claude_provider import ClaudeProvider
+from ..providers.deepseek_provider import DeepSeekProvider
 from ..extractors.git_extractor import CommitInfo
 
 
@@ -49,7 +50,8 @@ class AIProcessor:
         """
         providers = {
             'openai': OpenAIProvider,
-            'claude': ClaudeProvider
+            'claude': ClaudeProvider,
+            'deepseek': DeepSeekProvider
         }
 
         if provider not in providers:

@@ -1,0 +1,37 @@
+# AI Configuration
+ai:
+  default_provider: deepseek
+  providers:
+    openai:
+      api_key: ${OPENAI_API_KEY}
+      model: gpt-3.5-turbo
+      temperature: 0.7
+      max_tokens: 2000
+    claude:
+      api_key: ${ANTHROPIC_API_KEY}
+      model: claude-3-sonnet-20240229
+      temperature: 0.7
+      max_tokens: 2000
+    deepseek:
+      api_key: ${DEEPSEEK_API_KEY}
+      model: deepseek-chat
+      temperature: 0.7
+      max_tokens: 2000
+
+# Report Configuration
+report:
+  template: default
+  output_dir: ./reports
+  filename_pattern: "daily-report-{date}.md"
+  date_format: "%Y-%m-%d"
+
+# Git Configuration
+git:
+  default_branch: main
+  include_merge_commits: false
+  max_commits: 100
+
+# Logging Configuration
+logging:
+  level: INFO
+  file: ./logs/daily-report.log
