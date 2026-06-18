@@ -38,6 +38,9 @@ pip install -e .
 ### 1. 设置 AI API Key
 
 ```bash
+# DeepSeek (默认)
+export DEEPSEEK_API_KEY="your-deepseek-api-key"
+
 # OpenAI
 export OPENAI_API_KEY="your-openai-api-key"
 
@@ -51,8 +54,11 @@ export ANTHROPIC_API_KEY="your-anthropic-api-key"
 
 ```yaml
 ai:
-  default_provider: openai  # 或 claude
+  default_provider: deepseek  # 或 openai, claude
   providers:
+    deepseek:
+      model: deepseek-chat
+      temperature: 0.7
     openai:
       model: gpt-3.5-turbo
       temperature: 0.7
@@ -70,11 +76,14 @@ report:
 ### 基本使用
 
 ```bash
-# 生成今天的日报
+# 生成今天的日报（使用默认 DeepSeek）
 python -m src.cli --repo /path/to/your/project
 
 # 生成指定日期的日报
 python -m src.cli --repo /path/to/your/project --from 2024-01-15 --to 2024-01-16
+
+# 使用 OpenAI 生成日报
+python -m src.cli --repo /path/to/your/project --provider openai
 
 # 使用 Claude 生成日报
 python -m src.cli --repo /path/to/your/project --provider claude
