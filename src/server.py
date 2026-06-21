@@ -9,7 +9,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Optional, Dict, Any
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -165,6 +165,125 @@ async def get_report(name: str, dir: str = "./reports"):
 
     content = report_path.read_text(encoding="utf-8")
     return {"name": safe_name, "content": content}
+
+
+# --- WebSocket-based generation ---
+
+@app.websocket("/ws/generate")
+async def ws_generate(websocket: WebSocket):
+    """WebSocket endpoint for report generation with real-time progress.
+
+    Client sends a JSON message with generation parameters.
+    Server streams progress messages back, ending with 'done' or 'error'.
+    """
+    import asyncio
+    import uuid
+
+    await websocket.accept()
+    task_id = str(uuid.uuid4())
+
+    try:
+        # Wait for generation request
+        request_data = await websocket.receive_json()
+
+        repo = request_data["repo"]
+        from_str = request_data["from_date"]
+        to_str = request_data["to_date"]
+        provider = request_data.get("provider")
+        output = request_data.get("output")
+
+        # Parse dates
+        from_date = datetime.strptime(from_str, "%Y-%m-%d")
+        to_date = datetime.strptime(to_str, "%Y-%m-%d")
+
+        # Stage 1: Extracting
+        await websocket.send_json({
+            "type": "stage",
+            "stage": "extracting",
+            "message": "正在提取 Git 提交记录..."
+        })
+
+        manager = ConfigManager(CONFIG_PATH)
+        git_config = manager.get_git_config()
+
+        def extract():
+            git_extractor = GitExtractor(
+                repo,
+                max_commits=git_config.get("max_commits", 100),
+                include_merge_commits=git_config.get("include_merge_commits", False),
+                default_branch=git_config.get("default_branch"),
+            )
+            return git_extractor.extract_commits(
+                from_date, to_date,
+                max_commits=git_config.get("max_commits", 100),
+                include_merge_commits=git_config.get("include_merge_commits", False),
+            )
+
+        commits = await asyncio.to_thread(extract)
+        await websocket.send_json({
+            "type": "log",
+            "level": "info",
+            "message": f"Found {len(commits)} commits"
+        })
+
+        if not commits:
+            await websocket.send_json({
+                "type": "log",
+                "level": "warning",
+                "message": "No commits found in date range"
+            })
+
+        # Stage 2: AI Analysis
+        provider_name = provider or manager.get_ai_config().get("default_provider", "openai")
+        await websocket.send_json({
+            "type": "stage",
+            "stage": "analyzing",
+            "message": f"正在使用 {provider_name} AI 分析提交..."
+        })
+
+        # Stage 3: Generating
+        await websocket.send_json({
+            "type": "stage",
+            "stage": "generating",
+            "message": "正在生成日报文件..."
+        })
+
+        # Run full generation in thread pool
+        def generate():
+            engine = Engine(CONFIG_PATH)
+            return engine.generate_report(
+                repo_path=repo,
+                from_date=from_date,
+                to_date=to_date,
+                provider=provider,
+                output_path=output,
+            )
+
+        report_path = await asyncio.to_thread(generate)
+
+        # Read the generated report content
+        report_content = ""
+        if report_path and os.path.exists(report_path):
+            with open(report_path, "r", encoding="utf-8") as f:
+                report_content = f.read()
+
+        await websocket.send_json({
+            "type": "done",
+            "report_path": report_path,
+            "content": report_content,
+        })
+
+    except WebSocketDisconnect:
+        pass
+    except Exception as e:
+        from .utils.security import sanitize_error_message
+        try:
+            await websocket.send_json({
+                "type": "error",
+                "message": sanitize_error_message(e),
+            })
+        except Exception:
+            pass
 
 
 def main():
