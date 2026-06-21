@@ -289,22 +289,19 @@ async def ws_generate(websocket: WebSocket):
 def main():
     """Run server with uvicorn. Outputs SERVER_PORT to stdout for Electron."""
     import uvicorn
-    import asyncio
+    import socket
 
-    config = uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning")
-    server = uvicorn.Server(config)
+    # Find a free port by binding to port 0, then release it for uvicorn to use
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    sock.close()
 
-    original_startup = server.startup
+    # Output port for Electron to read
+    print(f"SERVER_PORT={port}", flush=True)
 
-    async def startup_with_port():
-        await original_startup()
-        sockets = server.server.sockets
-        if sockets:
-            port = sockets[0].getsockname()[1]
-            print(f"SERVER_PORT={port}", flush=True)
-
-    server.startup = startup_with_port
-    asyncio.run(server.serve())
+    # Run uvicorn with the known port
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
 
 
 if __name__ == "__main__":
