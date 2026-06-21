@@ -6,12 +6,15 @@ Started by Electron main process as a subprocess.
 
 import os
 import sys
+from datetime import datetime
+from pathlib import Path
 from typing import Optional, Dict, Any
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from .engine import Engine
+from .extractors.git_extractor import GitExtractor
 from .utils.config_manager import ConfigManager
 
 app = FastAPI(title="Daily Report Agent API", version="1.0.0")
@@ -80,6 +83,88 @@ async def get_providers():
         "default": ai_config.get("default_provider", "openai"),
         "providers": list(ai_config.get("providers", {}).keys()),
     }
+
+
+@app.get("/api/commits")
+async def get_commits(
+    repo: str,
+    from_date: str = Query(..., alias="from"),
+    to_date: str = Query(..., alias="to"),
+):
+    """Dry-run: extract commits without calling AI.
+
+    Args:
+        repo: Path to Git repository
+        from_date: Start date (YYYY-MM-DD), query param name is 'from'
+        to_date: End date (YYYY-MM-DD), query param name is 'to'
+    """
+    try:
+        from_dt = datetime.strptime(from_date, "%Y-%m-%d")
+        to_dt = datetime.strptime(to_date, "%Y-%m-%d")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"Invalid date format: {e}")
+
+    try:
+        manager = ConfigManager(CONFIG_PATH)
+        git_config = manager.get_git_config()
+        git_extractor = GitExtractor(
+            repo,
+            max_commits=git_config.get("max_commits", 100),
+            include_merge_commits=git_config.get("include_merge_commits", False),
+            default_branch=git_config.get("default_branch"),
+        )
+        commits = git_extractor.extract_commits(
+            from_dt, to_dt,
+            max_commits=git_config.get("max_commits", 100),
+            include_merge_commits=git_config.get("include_merge_commits", False),
+        )
+    except (ValueError, FileNotFoundError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    return {
+        "commits": [
+            {
+                "time": c.timestamp.strftime("%H:%M"),
+                "message": c.message[:200],
+                "author": c.author,
+            }
+            for c in commits
+        ]
+    }
+
+
+@app.get("/api/reports")
+async def list_reports(dir: str = "./reports"):
+    """List historical report files in the specified directory."""
+    report_dir = Path(dir)
+    if not report_dir.exists():
+        return {"reports": []}
+
+    reports = []
+    for entry in sorted(report_dir.glob("*.md"), key=lambda p: p.stat().st_mtime, reverse=True):
+        stat = entry.stat()
+        reports.append({
+            "name": entry.name,
+            "path": str(entry),
+            "mtime": stat.st_mtime,
+            "size": stat.st_size,
+        })
+    return {"reports": reports}
+
+
+@app.get("/api/reports/{name}")
+async def get_report(name: str, dir: str = "./reports"):
+    """Read content of a specific report file.
+
+    Uses os.path.basename to prevent path traversal.
+    """
+    safe_name = os.path.basename(name)
+    report_path = Path(dir) / safe_name
+    if not report_path.exists() or not report_path.is_file():
+        raise HTTPException(status_code=404, detail=f"Report not found: {safe_name}")
+
+    content = report_path.read_text(encoding="utf-8")
+    return {"name": safe_name, "content": content}
 
 
 def main():
