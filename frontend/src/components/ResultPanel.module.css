@@ -1,0 +1,164 @@
+.panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  overflow: hidden;
+}
+
+.progressContainer {
+  padding: 20px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.stageBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.stageLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+}
+
+.progressBar {
+  flex: 1;
+  height: 6px;
+  background: #e0e0e0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: #4a9eff;
+  transition: width 0.3s;
+}
+
+.logBox {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  padding: 12px;
+  border-radius: 6px;
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-size: 12px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.logLine {
+  padding: 2px 0;
+}
+
+.logInfo { color: #d4d4d4; }
+.logWarning { color: #ffcc02; }
+.logError { color: #f44336; }
+
+.reportContainer {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.actionBar {
+  display: flex;
+  gap: 8px;
+  padding: 12px 24px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.actionBtn {
+  padding: 6px 14px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.actionBtn:hover {
+  background: #f0f0f0;
+}
+
+.markdown {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.markdown h1 { font-size: 24px; margin: 16px 0 12px; }
+.markdown h2 { font-size: 20px; margin: 14px 0 10px; }
+.markdown h3 { font-size: 16px; margin: 12px 0 8px; }
+.markdown p { margin: 8px 0; }
+.markdown ul { margin: 8px 0; padding-left: 24px; }
+.markdown code {
+  background: #f5f5f5;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-size: 13px;
+}
+.markdown pre {
+  background: #f5f5f5;
+  padding: 12px;
+  border-radius: 6px;
+  overflow-x: auto;
+}
+.markdown table {
+  border-collapse: collapse;
+  margin: 8px 0;
+}
+.markdown th, .markdown td {
+  border: 1px solid #ddd;
+  padding: 8px 12px;
+}
+
+.historyContainer {
+  border-top: 1px solid #e0e0e0;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.historyTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: #555;
+  padding: 10px 24px;
+  background: #f9f9f9;
+  margin: 0;
+  border-bottom: 1px solid #eee;
+}
+
+.historyItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 24px;
+  cursor: pointer;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.historyItem:hover {
+  background: #f0f7ff;
+}
+
+.historyName {
+  font-size: 13px;
+  color: #333;
+}
+
+.historyDate {
+  font-size: 12px;
+  color: #888;
+}
+
+.emptyState {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #aaa;
+  font-size: 15px;
+}
