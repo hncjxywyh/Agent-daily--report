@@ -1,0 +1,19 @@
+{
+  "name": "daily-report-agent-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": ["electron", "frontend"],
+  "scripts": {
+    "dev": "concurrently -k \"npm:dev:frontend\" \"npm:dev:backend\" \"npm:dev:electron\"",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "python -m src.server",
+    "dev:electron": "wait-on http://localhost:5173 && cross-env ELECTRON_IS_DEV=1 electron electron/main.js",
+    "build": "cd frontend && npm run build",
+    "start": "electron electron/main.js"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0",
+    "cross-env": "^7.0.3",
+    "wait-on": "^7.2.0"
+  }
+}
