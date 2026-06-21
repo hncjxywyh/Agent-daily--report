@@ -2,6 +2,7 @@ import os
 import re
 import yaml
 from typing import Any, Dict, Optional
+from .security import is_allowed_env_var
 
 
 class ConfigManager:
@@ -55,6 +56,9 @@ class ConfigManager:
             matches = re.findall(pattern, obj)
             result = obj
             for var_name in matches:
+                # Only allow whitelisted environment variables
+                if not is_allowed_env_var(var_name):
+                    raise ValueError(f"Environment variable not allowed: {var_name}")
                 env_value = os.environ.get(var_name, '')
                 result = result.replace(f'${{{var_name}}}', env_value)
             return result
@@ -108,3 +112,19 @@ class ConfigManager:
             Dictionary containing Git configuration
         """
         return self.get("git", {})
+
+    def save_config(self, config_path: str = None):
+        """Save current configuration to YAML file
+
+        Args:
+            config_path: Path to save config file. If None, raises ValueError.
+
+        Raises:
+            ValueError: If no config_path is provided.
+        """
+        path = config_path
+        if path is None:
+            raise ValueError("config_path is required to save configuration")
+
+        with open(path, 'w', encoding='utf-8') as f:
+            yaml.dump(self.config, f, default_flow_style=False, allow_unicode=True)
