@@ -122,7 +122,7 @@ Agent-daily- report/
 | `POST` | `/api/generate` | 触发生成日报 | `{ repo, from, to, provider?, output? }` | `{ task_id }` |
 | `DELETE` | `/api/generate/{task_id}` | 取消生成 | - | `{ "status": "cancelled" }` |
 | `GET` | `/api/reports` | 列出历史日报 | `?dir=./reports` | `{ reports: [{name, path, mtime, size}] }` |
-| `GET` | `/api/reports/{name}` | 读取指定日报内容 | - | `{ name, content }` |
+| `GET` | `/api/reports/{name}` | 读取指定日报内容（仅文件名，后端用 `os.path.basename` 防护路径穿越） | - | `{ name, content }` |
 
 ### 5.3 WebSocket：`/ws/progress/{task_id}`
 
