@@ -251,90 +251,82 @@ async def ws_generate(websocket: WebSocket):
         from_str = request_data["from_date"]
         to_str = request_data["to_date"]
         provider = request_data.get("provider")
-        output = request_data.get("output")
         template = request_data.get("template")
 
         # Parse dates
         from_date = datetime.strptime(from_str, "%Y-%m-%d")
         to_date = datetime.strptime(to_str, "%Y-%m-%d")
 
-        # Stage 1: Extracting
-        await websocket.send_json({
-            "type": "stage",
-            "stage": "extracting",
-            "message": "正在提取 Git 提交记录..."
-        })
+        # Use streaming generation from Engine
+        import queue
+        import threading
 
-        manager = ConfigManager(CONFIG_PATH)
-        git_config = manager.get_git_config()
+        engine = Engine(CONFIG_PATH)
+        result_queue = queue.Queue()
 
-        def extract():
-            git_extractor = GitExtractor(
-                repo,
-                max_commits=git_config.get("max_commits", 100),
-                include_merge_commits=git_config.get("include_merge_commits", False),
-                default_branch=git_config.get("default_branch"),
-            )
-            return git_extractor.extract_commits(
-                from_date, to_date,
-                max_commits=git_config.get("max_commits", 100),
-                include_merge_commits=git_config.get("include_merge_commits", False),
-            )
+        def run_stream():
+            try:
+                for event_type, data in engine.generate_report_stream(
+                    repo_path=repo,
+                    from_date=from_date,
+                    to_date=to_date,
+                    provider=provider,
+                    template=template,
+                ):
+                    result_queue.put((event_type, data))
+            except Exception as e:
+                result_queue.put(('error', str(e)))
+            finally:
+                result_queue.put(None)  # Sentinel
 
-        commits = await asyncio.to_thread(extract)
-        await websocket.send_json({
-            "type": "log",
-            "level": "info",
-            "message": f"Found {len(commits)} commits"
-        })
+        thread = threading.Thread(target=run_stream, daemon=True)
+        thread.start()
 
-        if not commits:
-            await websocket.send_json({
-                "type": "log",
-                "level": "warning",
-                "message": "No commits found in date range"
-            })
+        # Process events from the queue and send via WebSocket
+        while True:
+            item = await asyncio.to_thread(result_queue.get)
+            if item is None:
+                break
 
-        # Stage 2: AI Analysis
-        provider_name = provider or manager.get_ai_config().get("default_provider", "openai")
-        await websocket.send_json({
-            "type": "stage",
-            "stage": "analyzing",
-            "message": f"正在使用 {provider_name} AI 分析提交..."
-        })
+            event_type, data = item
 
-        # Stage 3: Generating
-        await websocket.send_json({
-            "type": "stage",
-            "stage": "generating",
-            "message": "正在生成日报文件..."
-        })
+            if event_type == 'stage':
+                stage_messages = {
+                    'extracting': '正在提取 Git 提交记录...',
+                    'analyzing': '正在使用 AI 分析提交（流式输出中）...',
+                    'generating': '正在生成日报文件...',
+                }
+                await websocket.send_json({
+                    "type": "stage",
+                    "stage": data,
+                    "message": stage_messages.get(data, data)
+                })
 
-        # Run full generation in thread pool
-        def generate():
-            engine = Engine(CONFIG_PATH)
-            return engine.generate_report(
-                repo_path=repo,
-                from_date=from_date,
-                to_date=to_date,
-                provider=provider,
-                output_path=output,
-                template=template,
-            )
+            elif event_type == 'log':
+                await websocket.send_json({
+                    "type": "log",
+                    "level": "info",
+                    "message": data
+                })
 
-        report_path = await asyncio.to_thread(generate)
+            elif event_type == 'chunk':
+                await websocket.send_json({
+                    "type": "chunk",
+                    "content": data
+                })
 
-        # Read the generated report content
-        report_content = ""
-        if report_path and os.path.exists(report_path):
-            with open(report_path, "r", encoding="utf-8") as f:
-                report_content = f.read()
+            elif event_type == 'done':
+                await websocket.send_json({
+                    "type": "done",
+                    "report_path": data['report_path'],
+                    "content": data['content'],
+                })
 
-        await websocket.send_json({
-            "type": "done",
-            "report_path": report_path,
-            "content": report_content,
-        })
+            elif event_type == 'error':
+                await websocket.send_json({
+                    "type": "error",
+                    "message": data
+                })
 
     except WebSocketDisconnect:
         pass

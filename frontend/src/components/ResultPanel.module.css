@@ -209,3 +209,32 @@
   font-size: 16px;
   font-family: 'Fredoka', sans-serif;
 }
+
+.streamingHint {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #FF8C42;
+  padding: 10px 0;
+  border-bottom: 2px dashed #FFE082;
+  margin-bottom: 12px;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.streamingPre {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-family: 'Nunito', sans-serif;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #5C4A1E;
+  background: #FFF8E7;
+  padding: 16px;
+  border-radius: 16px;
+  border: 2px solid #FFE082;
+}

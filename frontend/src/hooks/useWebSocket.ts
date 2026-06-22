@@ -9,6 +9,7 @@ function getWsBaseUrl(): string {
 
 export function useWebSocket() {
   const wsRef = useRef<WebSocket | null>(null)
+  const streamingContentRef = useRef<string>('')
   const setGenerating = useAppStore((s) => s.setGenerating)
   const setStage = useAppStore((s) => s.setStage)
   const addLog = useAppStore((s) => s.addLog)
@@ -27,8 +28,10 @@ export function useWebSocket() {
       const wsUrl = `${getWsBaseUrl()}/ws/generate`
       const ws = new WebSocket(wsUrl)
       wsRef.current = ws
+      streamingContentRef.current = ''
 
       setGenerating(true)
+      setStage('extracting')
 
       ws.onopen = () => {
         ws.send(JSON.stringify(params))
@@ -39,9 +42,17 @@ export function useWebSocket() {
         switch (msg.type) {
           case 'stage':
             setStage(msg.stage)
+            if (msg.message) {
+              addLog('info', msg.message)
+            }
             break
           case 'log':
             addLog(msg.level, msg.message)
+            break
+          case 'chunk':
+            // Accumulate streaming content and show live preview
+            streamingContentRef.current += msg.content
+            setReportResult(streamingContentRef.current, null)
             break
           case 'done':
             setReportResult(msg.content, msg.report_path)

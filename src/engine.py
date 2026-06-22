@@ -200,13 +200,196 @@ class Engine:
 
         # Generate report with config-based output settings
         logger.info("Generating report file")
-        report_path = report_generator.generate(
-            report_data,
-            output_path,
-            output_dir=report_config.get('output_dir'),
-            filename_pattern=report_config.get('filename_pattern'),
-            date_format=report_config.get('date_format', '%Y-%m-%d')
-        )
+
+        # Use AI to generate a concise title for the filename
+        ai_title = None
+        if commits:
+            try:
+                ai_title = ai_processor.generate_title(report_data)
+                logger.info(f"AI generated title: {ai_title}")
+            except Exception as e:
+                logger.warning(f"Failed to generate AI title: {e}")
+
+        # Build filename: use AI title if available, otherwise use pattern
+        if ai_title and output_path is None:
+            import os
+            from datetime import datetime as dt
+            now = dt.now()
+            date_str = now.strftime(report_config.get('date_format', '%Y-%m-%d'))
+            ext = '.md'
+            output_dir = report_config.get('output_dir', './reports')
+            # Sanitize title for filename
+            safe_title = ai_title.replace(' ', '_')
+            filename = f"{date_str}_{safe_title}{ext}"
+            candidate = os.path.join(output_dir, filename)
+            # Avoid overwrite
+            base, e2 = os.path.splitext(candidate)
+            counter = 1
+            while os.path.exists(candidate):
+                candidate = f"{base}_{counter}{e2}"
+                counter += 1
+            report_path = report_generator.generate(
+                report_data,
+                candidate,
+                output_dir=output_dir,
+                filename_pattern=report_config.get('filename_pattern'),
+                date_format=report_config.get('date_format', '%Y-%m-%d')
+            )
+        else:
+            report_path = report_generator.generate(
+                report_data,
+                output_path,
+                output_dir=report_config.get('output_dir'),
+                filename_pattern=report_config.get('filename_pattern'),
+                date_format=report_config.get('date_format', '%Y-%m-%d')
+            )
 
         logger.info(f"Report generated: {report_path}")
         return report_path
+
+    def generate_report_stream(
+        self,
+        repo_path: str,
+        from_date: datetime,
+        to_date: datetime,
+        provider: str = None,
+        template: str = None
+    ):
+        """Generate report with streaming AI output
+
+        Yields tuples of (event_type, data):
+        - ('stage', stage_name): Progress stage update
+        - ('log', message): Log message
+        - ('chunk', text): Streaming AI response chunk
+        - ('done', {'report_path': str, 'content': str}): Generation complete
+        - ('error', message): Error occurred
+
+        Args:
+            repo_path: Path to Git repository
+            from_date: Start date
+            to_date: End date
+            provider: AI provider name
+            template: Template ID
+        """
+        import os
+        from datetime import datetime as dt
+        from .processors.ai_processor import ReportData
+
+        try:
+            # Get configs
+            ai_config = self.config.get_ai_config()
+            provider_name = provider or ai_config.get('default_provider', 'openai')
+            provider_config = ai_config.get('providers', {}).get(provider_name, {})
+            git_config = self.config.get_git_config()
+            report_config = self.config.get_report_config()
+
+            # Initialize components
+            git_extractor = GitExtractor(
+                repo_path,
+                max_commits=git_config.get('max_commits', 100),
+                include_merge_commits=git_config.get('include_merge_commits', False),
+                default_branch=git_config.get('default_branch')
+            )
+
+            # Stage: Extracting
+            yield ('stage', 'extracting')
+
+            commits = git_extractor.extract_commits(
+                from_date, to_date,
+                max_commits=git_config.get('max_commits', 100),
+                include_merge_commits=git_config.get('include_merge_commits', False)
+            )
+            yield ('log', f"Found {len(commits)} commits")
+
+            if not commits:
+                yield ('log', "No commits found in date range")
+                report_data = ReportData(
+                    overview="今日暂无代码提交记录",
+                    details=[],
+                    plans=["继续开发工作"]
+                )
+            else:
+                # Stage: Analyzing (streaming)
+                yield ('stage', 'analyzing')
+                ai_processor = AIProcessor(provider_name, provider_config)
+                from_date_str = from_date.strftime('%Y-%m-%d')
+                to_date_str = to_date.strftime('%Y-%m-%d')
+
+                # Stream AI response
+                full_response = ""
+                for chunk in ai_processor.process_stream(commits, from_date_str, to_date_str):
+                    full_response += chunk
+                    yield ('chunk', chunk)
+
+                # Parse the complete response
+                report_data = ai_processor._parse_response(full_response)
+
+            # Stage: Generating
+            yield ('stage', 'generating')
+
+            # Resolve template
+            template_id = template or report_config.get('template', 'default')
+            template_file = _resolve_template_file(template_id)
+            report_generator = ReportGenerator(
+                self.config.get('report.template_dir', './config/templates'),
+                template_file
+            )
+
+            # Generate AI title for filename
+            ai_title = None
+            if commits:
+                try:
+                    ai_title = ai_processor.generate_title(report_data)
+                    yield ('log', f"AI 生成标题: {ai_title}")
+                except Exception as e:
+                    yield ('log', f"标题生成失败: {e}")
+
+            # Build filename
+            now = dt.now()
+            date_str = now.strftime(report_config.get('date_format', '%Y-%m-%d'))
+            output_dir = report_config.get('output_dir', './reports')
+
+            if ai_title:
+                safe_title = ai_title.replace(' ', '_')
+                filename = f"{date_str}_{safe_title}.md"
+            else:
+                timestamp_str = now.strftime('%Y%m%d_%H%M%S')
+                filename = f"daily-report-{timestamp_str}.md"
+
+            candidate = os.path.join(output_dir, filename)
+            base, ext = os.path.splitext(candidate)
+            counter = 1
+            while os.path.exists(candidate):
+                candidate = f"{base}_{counter}{ext}"
+                counter += 1
+
+            # Render and save
+            from .generators.report_generator import escape_markdown
+            safe_details = []
+            for detail in report_data.details:
+                safe_detail = type(detail)(
+                    time=detail.time,
+                    content=detail.content,
+                    files=[escape_markdown(f) for f in detail.files]
+                )
+                safe_details.append(safe_detail)
+
+            content = report_generator.template.render(
+                date=now.strftime('%Y-%m-%d'),
+                generated_at=now.strftime('%Y-%m-%d %H:%M:%S'),
+                overview=report_data.overview,
+                details=safe_details,
+                plans=report_data.plans
+            )
+
+            # Ensure directory exists
+            os.makedirs(output_dir, exist_ok=True)
+
+            with open(candidate, 'w', encoding='utf-8') as f:
+                f.write(content)
+
+            yield ('done', {'report_path': candidate, 'content': content})
+
+        except Exception as e:
+            from .utils.security import sanitize_error_message
+            yield ('error', sanitize_error_message(e))

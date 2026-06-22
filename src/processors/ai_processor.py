@@ -1,6 +1,6 @@
 import re
 from dataclasses import dataclass
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Generator
 from ..providers.base import BaseProvider
 from ..providers.openai_provider import OpenAIProvider
 from ..providers.claude_provider import ClaudeProvider
@@ -83,6 +83,60 @@ class AIProcessor:
 
         # Parse response into ReportData
         return self._parse_response(response)
+
+    def process_stream(self, commits: List[CommitInfo], from_date: str, to_date: str) -> Generator[str, None, None]:
+        """Process commits and stream AI response chunks
+
+        Args:
+            commits: List of CommitInfo objects
+            from_date: Start date string
+            to_date: End date string
+
+        Yields:
+            Chunks of AI response text as they arrive
+        """
+        prompt = self._build_prompt(commits, from_date, to_date)
+        messages = [{"role": "user", "content": prompt}]
+
+        yield from self.provider.chat_stream(messages)
+
+    def generate_title(self, report_data: ReportData) -> str:
+        """Generate a concise title for the report based on its content
+
+        Args:
+            report_data: Parsed report data
+
+        Returns:
+            A short title string (suitable for filename)
+        """
+        # Build a summary prompt from report content
+        overview = report_data.overview[:200]
+        detail_titles = [d.content[:50] for d in report_data.details[:3]]
+        details_str = "; ".join(detail_titles)
+
+        prompt = f"""请根据以下日报内容，生成一个简短的标题（10-15个字，不要包含"日报"二字，不要包含日期）。
+
+工作概述: {overview}
+主要工作: {details_str}
+
+只返回标题文字，不要包含任何其他内容、标点或解释。"""
+
+        messages = [{"role": "user", "content": prompt}]
+
+        try:
+            title = self.provider.chat(messages)
+            # Clean up: remove quotes, newlines, extra whitespace
+            title = title.strip().strip('"\'""''').strip()
+            # Remove invalid filename characters
+            title = re.sub(r'[<>:"/\\|?*\n\r\t]', '', title)
+            # Limit length
+            if len(title) > 30:
+                title = title[:30]
+            if not title:
+                title = "工作日报"
+            return title
+        except Exception:
+            return "工作日报"
 
     def _sanitize_commit_message(self, message: str) -> str:
         """Sanitize commit message to prevent prompt injection

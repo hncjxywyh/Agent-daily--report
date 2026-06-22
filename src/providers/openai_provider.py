@@ -1,6 +1,7 @@
 import time
+import json
 import httpx
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Generator
 from .base import BaseProvider
 from .exceptions import (
     ProviderError, AuthenticationError, RateLimitError,
@@ -92,6 +93,73 @@ class OpenAIProvider(BaseProvider):
             headers,
             payload
         )
+
+    def chat_stream(self, messages: List[Dict], model: str = None) -> Generator[str, None, None]:
+        """Send chat request with streaming response (Server-Sent Events)
+
+        Args:
+            messages: List of message dictionaries
+            model: Model name override
+
+        Yields:
+            Chunks of response text as they arrive
+
+        Raises:
+            AuthenticationError: If API key is invalid (401)
+            NetworkError: If network error occurs
+            ProviderError: For other API errors
+        """
+        use_model = model or self.model
+
+        headers = {
+            'Authorization': f'Bearer {self.api_key}',
+            'Content-Type': 'application/json'
+        }
+
+        payload = {
+            'model': use_model,
+            'messages': messages,
+            'temperature': self.temperature,
+            'max_tokens': self.max_tokens,
+            'stream': True,
+        }
+
+        try:
+            with self._client.stream(
+                'POST',
+                f'{self.base_url}/chat/completions',
+                headers=headers,
+                json=payload,
+                timeout=self.timeout
+            ) as response:
+                if response.status_code in (401, 403):
+                    raise AuthenticationError(
+                        f"Authentication failed (HTTP {response.status_code})"
+                    )
+                response.raise_for_status()
+
+                for line in response.iter_lines():
+                    if not line:
+                        continue
+                    if line.startswith('data: '):
+                        data_str = line[6:]
+                        if data_str.strip() == '[DONE]':
+                            break
+                        try:
+                            data = json.loads(data_str)
+                            delta = data.get('choices', [{}])[0].get('delta', {})
+                            content = delta.get('content', '')
+                            if content:
+                                yield content
+                        except (json.JSONDecodeError, KeyError, IndexError):
+                            continue
+        except httpx.HTTPStatusError as e:
+            status_code = e.response.status_code
+            if status_code == 429:
+                raise RateLimitError(f"Rate limit exceeded (HTTP 429)") from e
+            raise ProviderError(f"API request failed (HTTP {status_code})") from e
+        except httpx.RequestError as e:
+            raise NetworkError(f"Network error: {sanitize_error_message(e)}") from e
 
     def _request_with_retry(self, url: str, headers: Dict, payload: Dict) -> str:
         """Execute HTTP request with retry logic
