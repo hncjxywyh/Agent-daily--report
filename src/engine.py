@@ -168,7 +168,7 @@ class Engine:
 
         # Resolve template: parameter > config > default
         template_id = template or report_config.get('template', 'default')
-        template_file = _resolve_template_file(template_id, CONFIG_PATH)
+        template_file = _resolve_template_file(template_id)
         report_generator = ReportGenerator(
             self.config.get('report.template_dir', './config/templates'),
             template_file
