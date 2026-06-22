@@ -11,7 +11,10 @@ function App() {
   return (
     <div className={styles.app}>
       <header className={styles.header}>
-        <span className={styles.title}>Daily Report Agent</span>
+        <span className={styles.title}>
+          <span className={styles.titleEmoji}>🦕</span>
+          Daily Report Agent
+        </span>
         <button
           className={styles.settingsBtn}
           onClick={() => setShowSettings(true)}
