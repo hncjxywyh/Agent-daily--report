@@ -167,6 +167,67 @@ async def get_report(name: str, dir: str = "./reports"):
     return {"name": safe_name, "content": content}
 
 
+# --- Template management ---
+
+@app.get("/api/templates")
+async def list_templates():
+    """List all available report templates from the registry."""
+    from .engine import list_available_templates
+    templates = list_available_templates()
+    return {"templates": templates, "current": "default"}
+
+
+@app.get("/api/templates/{template_id}/preview")
+async def preview_template(template_id: str):
+    """Render a template with sample data for preview.
+
+    Args:
+        template_id: Template ID (e.g., 'default', 'tech')
+    """
+    from .engine import _resolve_template_file, _TEMPLATE_DIR
+    from .generators.report_generator import ReportGenerator
+    from .processors.ai_processor import ReportData, WorkDetail
+
+    template_file = _resolve_template_file(template_id)
+
+    # Sample data for preview
+    sample_data = ReportData(
+        overview="今天完成了用户登录模块的开发，修复了3个bug，并完成了代码审查。",
+        details=[
+            WorkDetail(
+                time="10:30",
+                content="实现用户登录功能，包括JWT认证和密码加密",
+                files=["src/auth/login.py", "tests/test_login.py", "config/auth.yaml"]
+            ),
+            WorkDetail(
+                time="14:00",
+                content="修复登录页面的样式问题和响应式布局",
+                files=["src/components/Login.tsx", "src/styles/login.css"]
+            ),
+            WorkDetail(
+                time="16:30",
+                content="完成代码审查，合并PR #42",
+                files=["src/auth/middleware.py"]
+            ),
+        ],
+        plans=["完成用户注册功能", "编写API文档", "性能优化测试"]
+    )
+
+    try:
+        generator = ReportGenerator(_TEMPLATE_DIR, template_file)
+        from datetime import datetime
+        content = generator.template.render(
+            date=datetime.now().strftime('%Y-%m-%d'),
+            generated_at=datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            overview=sample_data.overview,
+            details=sample_data.details,
+            plans=sample_data.plans
+        )
+        return {"id": template_id, "content": content}
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
 # --- WebSocket-based generation ---
 
 @app.websocket("/ws/generate")
@@ -191,6 +252,7 @@ async def ws_generate(websocket: WebSocket):
         to_str = request_data["to_date"]
         provider = request_data.get("provider")
         output = request_data.get("output")
+        template = request_data.get("template")
 
         # Parse dates
         from_date = datetime.strptime(from_str, "%Y-%m-%d")
@@ -257,6 +319,7 @@ async def ws_generate(websocket: WebSocket):
                 to_date=to_date,
                 provider=provider,
                 output_path=output,
+                template=template,
             )
 
         report_path = await asyncio.to_thread(generate)

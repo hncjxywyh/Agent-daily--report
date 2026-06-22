@@ -2,7 +2,10 @@
   "name": "daily-report-agent-desktop",
   "private": true,
   "version": "1.0.0",
-  "workspaces": ["electron", "frontend"],
+  "workspaces": [
+    "electron",
+    "frontend"
+  ],
   "scripts": {
     "dev": "concurrently -k \"npm:dev:frontend\" \"npm:dev:backend\" \"npm:dev:electron\"",
     "dev:frontend": "cd frontend && npm run dev",
@@ -15,5 +18,8 @@
     "concurrently": "^8.2.0",
     "cross-env": "^7.0.3",
     "wait-on": "^7.2.0"
+  },
+  "dependencies": {
+    "electron": "^31.7.7"
   }
 }

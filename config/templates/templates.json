@@ -1,0 +1,56 @@
+[
+  {
+    "id": "default",
+    "name": "经典日报",
+    "description": "标准工作日报格式，包含工作概述、详细内容和明日计划",
+    "category": "通用",
+    "icon": "📋",
+    "file": "default.md.j2",
+    "color": "#FFD93D"
+  },
+  {
+    "id": "minimal",
+    "name": "简洁日报",
+    "description": "精简格式，仅保留核心内容，适合快速汇报",
+    "category": "通用",
+    "icon": "✨",
+    "file": "minimal.md.j2",
+    "color": "#FF8C42"
+  },
+  {
+    "id": "tech",
+    "name": "技术开发日报",
+    "description": "面向开发人员，突出代码变更、文件修改和技术细节",
+    "category": "研发",
+    "icon": "💻",
+    "file": "tech.md.j2",
+    "color": "#4FC3F7"
+  },
+  {
+    "id": "product",
+    "name": "产品日报",
+    "description": "面向产品经理，聚焦需求进度、用户反馈和迭代规划",
+    "category": "产品",
+    "icon": "🎯",
+    "file": "product.md.j2",
+    "color": "#AB47BC"
+  },
+  {
+    "id": "weekly",
+    "name": "周报总结",
+    "description": "按天汇总一周工作，包含周度总结和下周规划",
+    "category": "周报",
+    "icon": "📅",
+    "file": "weekly.md.j2",
+    "color": "#66BB6A"
+  },
+  {
+    "id": "standup",
+    "name": "站会简报",
+    "description": "每日站会三段式格式：已完成、进行中、遇到的阻碍",
+    "category": "通用",
+    "icon": "☕",
+    "file": "standup.md.j2",
+    "color": "#FF7043"
+  }
+]

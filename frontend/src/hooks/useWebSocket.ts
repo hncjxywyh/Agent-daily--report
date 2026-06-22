@@ -22,6 +22,7 @@ export function useWebSocket() {
       to_date: string
       provider?: string
       output?: string
+      template?: string
     }) => {
       const wsUrl = `${getWsBaseUrl()}/ws/generate`
       const ws = new WebSocket(wsUrl)

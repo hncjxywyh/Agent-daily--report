@@ -1,0 +1,29 @@
+# 每日站会简报
+
+**日期：** {{ date }}
+
+---
+
+## ✅ 昨日已完成
+
+{{ overview }}
+
+---
+
+## 🔄 今日进行中
+
+{% for detail in details %}
+- {{ detail.content }}
+{% endfor %}
+
+---
+
+## 🚧 遇到的阻碍
+
+{% for plan in plans %}
+- {{ plan }}
+{% endfor %}
+
+---
+
+*Standup Update | {{ date }}*

@@ -1,0 +1,13 @@
+# 日报 {{ date }}
+
+{{ overview }}
+
+## 工作内容
+{% for detail in details %}
+- **{{ detail.time }}** {{ detail.content }}
+{% endfor %}
+
+## 计划
+{% for plan in plans %}
+- {{ plan }}
+{% endfor %}

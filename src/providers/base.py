@@ -5,7 +5,6 @@ from typing import Dict, List
 class BaseProvider(ABC):
     """Abstract base class for AI providers"""
 
-    @abstractmethod
     def __init__(self, config: Dict):
         """Initialize provider with configuration
 
@@ -26,15 +25,14 @@ class BaseProvider(ABC):
             AI response as string
 
         Raises:
-            Exception: If API call fails
+            ProviderError: If API call fails (see subclasses for specific errors)
         """
         pass
 
-    @abstractmethod
     def get_default_model(self) -> str:
         """Get default model name
 
         Returns:
             Default model name string
         """
-        pass
+        return getattr(self, 'model', '')

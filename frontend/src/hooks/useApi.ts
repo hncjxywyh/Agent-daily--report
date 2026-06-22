@@ -106,6 +106,26 @@ export function useApi() {
     }
   }
 
+  async function loadTemplates() {
+    try {
+      const res = await apiClient.get('/api/templates')
+      return res.data
+    } catch (err: any) {
+      showToast(`加载模板列表失败: ${err.message}`, 'error')
+      return null
+    }
+  }
+
+  async function previewTemplate(templateId: string): Promise<string | null> {
+    try {
+      const res = await apiClient.get(`/api/templates/${templateId}/preview`)
+      return res.data.content as string
+    } catch (err: any) {
+      showToast(`预览模板失败: ${err.message}`, 'error')
+      return null
+    }
+  }
+
   return {
     apiClient,
     loadConfig,
@@ -114,5 +134,7 @@ export function useApi() {
     fetchCommits,
     loadReports,
     loadReportContent,
+    loadTemplates,
+    previewTemplate,
   }
 }

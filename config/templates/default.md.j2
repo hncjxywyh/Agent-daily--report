@@ -1,0 +1,38 @@
+# 工作日报
+
+**日期：** {{ date }}
+**生成时间：** {{ generated_at }}
+
+---
+
+## 📋 工作概述
+
+{{ overview }}
+
+---
+
+## 📝 详细工作内容
+
+{% for detail in details %}
+### {{ detail.time }}
+
+{{ detail.content }}
+
+**修改文件：**
+{% for file in detail.files %}
+- {{ file }}
+{% endfor %}
+
+{% endfor %}
+
+---
+
+## 🎯 明日计划
+
+{% for plan in plans %}
+- {{ plan }}
+{% endfor %}
+
+---
+
+*本报告由 Daily Report Agent 自动生成*

@@ -26,12 +26,24 @@ export interface AppConfig {
   git?: Record<string, unknown>
 }
 
+export interface TemplateInfo {
+  id: string
+  name: string
+  description: string
+  category: string
+  icon: string
+  file: string
+  color: string
+}
+
 interface AppState {
   repoPath: string | null
   recentRepos: string[]
   fromDate: string
   toDate: string
   provider: string
+  selectedTemplate: string
+  templates: TemplateInfo[]
   taskId: string | null
   isGenerating: boolean
   stage: string
@@ -49,6 +61,8 @@ interface AppState {
   setFromDate: (date: string) => void
   setToDate: (date: string) => void
   setProvider: (provider: string) => void
+  setSelectedTemplate: (template: string) => void
+  setTemplates: (templates: TemplateInfo[]) => void
   setGenerating: (generating: boolean) => void
   setStage: (stage: string) => void
   addLog: (level: string, message: string) => void
@@ -73,6 +87,8 @@ export const useAppStore = create<AppState>()(
       fromDate: todayStr(),
       toDate: todayStr(),
       provider: '',
+      selectedTemplate: 'default',
+      templates: [],
 
       taskId: null,
       isGenerating: false,
@@ -102,6 +118,8 @@ export const useAppStore = create<AppState>()(
       setFromDate: (date) => set({ fromDate: date }),
       setToDate: (date) => set({ toDate: date }),
       setProvider: (provider) => set({ provider }),
+      setSelectedTemplate: (template) => set({ selectedTemplate: template }),
+      setTemplates: (templates) => set({ templates }),
 
       setGenerating: (generating) => set({ isGenerating: generating }),
       setStage: (stage) => set({ stage }),

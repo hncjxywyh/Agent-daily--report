@@ -6,6 +6,7 @@ import { RepoSelector } from './RepoSelector'
 import { DateRangePicker } from './DateRangePicker'
 import { ProviderSelect } from './ProviderSelect'
 import { CommitPreview } from './CommitPreview'
+import { TemplateSelector } from './TemplateSelector'
 import styles from './ConfigPanel.module.css'
 
 export function ConfigPanel() {
@@ -13,6 +14,7 @@ export function ConfigPanel() {
   const fromDate = useAppStore((s) => s.fromDate)
   const toDate = useAppStore((s) => s.toDate)
   const provider = useAppStore((s) => s.provider)
+  const selectedTemplate = useAppStore((s) => s.selectedTemplate)
   const isGenerating = useAppStore((s) => s.isGenerating)
   const clearLogs = useAppStore((s) => s.clearLogs)
   const { fetchCommits } = useApi()
@@ -34,6 +36,7 @@ export function ConfigPanel() {
       from_date: fromDate,
       to_date: toDate,
       provider: provider || undefined,
+      template: selectedTemplate,
     })
   }
 
@@ -43,6 +46,7 @@ export function ConfigPanel() {
       <RepoSelector />
       <DateRangePicker />
       <ProviderSelect />
+      <TemplateSelector />
       <button
         className={styles.dryRunBtn}
         onClick={handleDryRun}
