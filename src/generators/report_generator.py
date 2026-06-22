@@ -66,10 +66,23 @@ class ReportGenerator:
         if output_path is None:
             now = datetime.now()
             if filename_pattern and output_dir:
-                # Use config-based filename pattern
+                # Support {date}, {timestamp}, {datetime} placeholders
                 date_str = now.strftime(date_format)
+                timestamp_str = now.strftime('%Y%m%d_%H%M%S')
+                datetime_str = now.strftime('%Y-%m-%d_%H-%M-%S')
                 filename = filename_pattern.replace('{date}', date_str)
-                output_path = os.path.join(output_dir, filename)
+                filename = filename.replace('{timestamp}', timestamp_str)
+                filename = filename.replace('{datetime}', datetime_str)
+
+                # Avoid overwriting existing files: append _1, _2, etc.
+                base, ext = os.path.splitext(filename)
+                candidate = os.path.join(output_dir, filename)
+                counter = 1
+                while os.path.exists(candidate):
+                    filename = f"{base}_{counter}{ext}"
+                    candidate = os.path.join(output_dir, filename)
+                    counter += 1
+                output_path = candidate
             else:
                 # Fallback to timestamp-based naming
                 timestamp = now.strftime('%Y%m%d_%H%M%S')

@@ -6,12 +6,22 @@ import styles from './ResultPanel.module.css'
 export function HistoryList() {
   const historyReports = useAppStore((s) => s.historyReports)
   const setReportResult = useAppStore((s) => s.setReportResult)
+  const stage = useAppStore((s) => s.stage)
   const { loadReports, loadReportContent } = useApi()
 
+  // Load on mount
   useEffect(() => {
     loadReports()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Reload when generation completes
+  useEffect(() => {
+    if (stage === 'done') {
+      loadReports()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage])
 
   async function handleClick(name: string) {
     const content = await loadReportContent(name)

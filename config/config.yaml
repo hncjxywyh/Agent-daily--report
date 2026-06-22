@@ -25,6 +25,6 @@ logging:
   level: INFO
 report:
   date_format: '%Y-%m-%d'
-  filename_pattern: daily-report-{date}.md
+  filename_pattern: daily-report-{datetime}.md
   output_dir: ./reports
   template: default
